@@ -191,8 +191,8 @@ def main():
 
     # 3. dex with d8
     run([JAVA, '-cp', D8_JAR, 'com.android.tools.r8.D8', '--release',
-         '--min-api', str(MIN_SDK), '--lib', ANDROID_JAR, '--output', dexdir,
-         os.path.join(classes, 'com', 'hmdteam', 'drive', 'MainActivity.class')])
+         '--min-api', str(MIN_SDK), '--lib', ANDROID_JAR, '--output', dexdir] +
+        [os.path.join(dp, f) for dp, _, fs in os.walk(classes) for f in fs if f.endswith('.class')])
     dex = os.path.join(dexdir, 'classes.dex')
     print('dex bytes:', os.path.getsize(dex))
 
