@@ -1004,6 +1004,330 @@
     };
   }
 
+  // ---------- HmdTeam Arena (browser mini-game) ----------
+  async function viewGame() {
+    clearTimers();
+    app.innerHTML = `<div class="card"><p class="sub">${esc(t('logging_in'))}</p></div>`;
+    const me = await api('/api/me').catch(() => null);
+    if (!me || me.status === 401) { location.hash = '#/'; return; }
+    if (me.status === 403) {
+      app.innerHTML = `<div class="card"><div class="msg error show">${esc(t('err_blocked'))}</div><button class="btn full" id="gm-out">${esc(t('logout'))}</button></div>`;
+      document.getElementById('gm-out').addEventListener('click', logoutUser);
+      return;
+    }
+    if (!me.ok) { app.innerHTML = `<div class="card"><div class="msg error show">${esc(t('err_network'))}</div></div>`; return; }
+    const u = me.data.user;
+
+    app.innerHTML = `
+      <div class="panel-head">
+        <h2>${esc(t('game_title'))} — <span class="neon-cyan">${esc(t('welcome'))} ${esc(u.name || '')}</span></h2>
+        <button class="btn ghost small" id="gm-logout">${esc(t('logout'))}</button>
+      </div>
+      <div class="card aim-card">
+        <p class="sub">${esc(t('game_desc'))}</p>
+        <div class="chips">
+          <span class="chip ok">${esc(t('game_score'))}: <b id="gm-score">0</b></span>
+          <span class="chip">${esc(t('game_life'))}: <b id="gm-life">100</b></span>
+          <span class="chip">${esc(t('game_wave'))}: <b id="gm-wave">1</b></span>
+          <span class="chip">${esc(t('game_best'))}: <b id="gm-best">0</b></span>
+        </div>
+        <div class="row aim-controls">
+          <button class="btn" id="gm-start" style="align-self:flex-end">${esc(t('aim_start'))}</button>
+        </div>
+        <div class="aim-stage" id="gm-stage">
+          <canvas id="gm-canvas"></canvas>
+          <div class="aim-ready" id="gm-ready">${esc(t('game_ready'))}</div>
+        </div>
+      </div>`;
+
+    document.getElementById('gm-logout').addEventListener('click', logoutUser);
+
+    const canvas = document.getElementById('gm-canvas');
+    const ctx = canvas.getContext('2d');
+    const stage = document.getElementById('gm-stage');
+    const scoreEl = document.getElementById('gm-score');
+    const lifeEl = document.getElementById('gm-life');
+    const waveEl = document.getElementById('gm-wave');
+    const bestEl = document.getElementById('gm-best');
+    const readyEl = document.getElementById('gm-ready');
+    const startBtn = document.getElementById('gm-start');
+
+    const KEY = 'hmd_game_best';
+    let best = Number(localStorage.getItem(KEY) || 0) || 0;
+    bestEl.textContent = String(best);
+
+    let raf = 0;
+    let running = false;
+    let W = 0, H = 0, dpr = 1;
+    let lastTs = 0, elapsed = 0, wave = 1, score = 0, hp = 100;
+    let player = { x: 0, y: 0, r: 14 };
+    let enemies = [], bullets = [], parts = [];
+    let spawnTimer = 0, fireTimer = 0, hitFlash = 0;
+    let joy = { active: false, ox: 0, oy: 0, x: 0, y: 0 };
+    const keys = {};
+
+    function resize() {
+      const rect = stage.getBoundingClientRect();
+      W = Math.max(240, Math.round(rect.width));
+      H = Math.max(300, Math.round(rect.height));
+      dpr = Math.min(2, window.devicePixelRatio || 1);
+      canvas.width = Math.round(W * dpr);
+      canvas.height = Math.round(H * dpr);
+      canvas.style.width = W + 'px';
+      canvas.style.height = H + 'px';
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    function reset() {
+      player.x = W / 2; player.y = H / 2;
+      enemies = []; bullets = []; parts = [];
+      elapsed = 0; wave = 1; score = 0; hp = 100;
+      spawnTimer = 0.4; fireTimer = 0; hitFlash = 0;
+      joy.active = false; joy.x = 0; joy.y = 0;
+      scoreEl.textContent = '0'; lifeEl.textContent = '100'; waveEl.textContent = '1';
+    }
+
+    function spawnEnemy() {
+      const side = Math.floor(Math.random() * 4);
+      let x, y;
+      if (side === 0) { x = Math.random() * W; y = -20; }
+      else if (side === 1) { x = W + 20; y = Math.random() * H; }
+      else if (side === 2) { x = Math.random() * W; y = H + 20; }
+      else { x = -20; y = Math.random() * H; }
+      const roll = Math.random();
+      let type = 'basic';
+      if (wave >= 3 && roll < 0.18) type = 'tank';
+      else if (wave >= 2 && roll < 0.42) type = 'fast';
+      const base = type === 'tank' ? { r: 20, spd: 42, hp: 3, col: '#8b5cff', pts: 30 }
+        : type === 'fast' ? { r: 9, spd: 135, hp: 1, col: '#ffb020', pts: 15 }
+        : { r: 13, spd: 62 + wave * 5, hp: 1, col: '#ff2bd6', pts: 10 };
+      enemies.push({ x, y, r: base.r, spd: base.spd, hp: base.hp, maxHp: base.hp, col: base.col, pts: base.pts, dead: false });
+    }
+
+    function fire() {
+      let nearest = null, bestD = Infinity;
+      for (const e of enemies) {
+        if (e.dead) continue;
+        const d = Math.hypot(e.x - player.x, e.y - player.y);
+        if (d < bestD) { bestD = d; nearest = e; }
+      }
+      if (!nearest) return;
+      const dx = nearest.x - player.x, dy = nearest.y - player.y;
+      const len = Math.hypot(dx, dy) || 1;
+      bullets.push({ x: player.x, y: player.y, vx: (dx / len) * 560, vy: (dy / len) * 560, r: 3.5, life: 1.4 });
+    }
+
+    function burst(x, y, col) {
+      for (let i = 0; i < 8; i++) {
+        const a = Math.random() * Math.PI * 2, sp = 40 + Math.random() * 120;
+        parts.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 0.35, max: 0.35, col });
+      }
+    }
+
+    function gameOver() {
+      running = false;
+      if (score > best) { best = score; localStorage.setItem(KEY, String(best)); }
+      bestEl.textContent = String(best);
+      readyEl.textContent = `${t('game_over')} — ${t('game_score')}: ${score}`;
+      readyEl.style.display = '';
+      startBtn.textContent = t('aim_restart');
+      draw();
+    }
+
+    function update(dt) {
+      elapsed += dt;
+      wave = 1 + Math.floor(elapsed / 18);
+      waveEl.textContent = String(wave);
+
+      let ix = 0, iy = 0;
+      if (keys.KeyA || keys.ArrowLeft) ix -= 1;
+      if (keys.KeyD || keys.ArrowRight) ix += 1;
+      if (keys.KeyW || keys.ArrowUp) iy -= 1;
+      if (keys.KeyS || keys.ArrowDown) iy += 1;
+      if (joy.active) { ix = joy.x; iy = joy.y; }
+      const il = Math.hypot(ix, iy);
+      if (il > 1) { ix /= il; iy /= il; }
+      const SPEED = 185;
+      player.x = Math.max(player.r, Math.min(W - player.r, player.x + ix * SPEED * dt));
+      player.y = Math.max(player.r, Math.min(H - player.r, player.y + iy * SPEED * dt));
+
+      spawnTimer -= dt;
+      if (spawnTimer <= 0) {
+        spawnEnemy();
+        spawnTimer = Math.max(0.3, 1.15 - wave * 0.07) * (0.75 + Math.random() * 0.5);
+      }
+
+      fireTimer -= dt;
+      if (fireTimer <= 0) { fire(); fireTimer = 0.26; }
+
+      for (const e of enemies) {
+        if (e.dead) continue;
+        const dx = player.x - e.x, dy = player.y - e.y;
+        const d = Math.hypot(dx, dy) || 1;
+        e.x += (dx / d) * e.spd * dt;
+        e.y += (dy / d) * e.spd * dt;
+        if (d < e.r + player.r) {
+          e.dead = true;
+          burst(e.x, e.y, e.col);
+          hp = Math.max(0, hp - (e.r > 16 ? 15 : 10));
+          hitFlash = 0.25;
+          lifeEl.textContent = String(hp);
+          if (hp <= 0) { gameOver(); return; }
+        }
+      }
+
+      for (const b of bullets) {
+        b.x += b.vx * dt; b.y += b.vy * dt; b.life -= dt;
+        if (b.life <= 0 || b.x < -10 || b.x > W + 10 || b.y < -10 || b.y > H + 10) { b.dead = true; continue; }
+        for (const e of enemies) {
+          if (e.dead) continue;
+          if (Math.hypot(b.x - e.x, b.y - e.y) < e.r + b.r) {
+            b.dead = true;
+            e.hp -= 1;
+            if (e.hp <= 0) {
+              e.dead = true;
+              score += e.pts;
+              scoreEl.textContent = String(score);
+              burst(e.x, e.y, e.col);
+            }
+            break;
+          }
+        }
+      }
+      for (const pt of parts) { pt.x += pt.vx * dt; pt.y += pt.vy * dt; pt.life -= dt; }
+      parts = parts.filter((x) => x.life > 0);
+      enemies = enemies.filter((e) => !e.dead);
+      bullets = bullets.filter((b) => !b.dead);
+      if (hitFlash > 0) hitFlash -= dt;
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, W, H);
+      ctx.save();
+      ctx.strokeStyle = 'rgba(0, 240, 255, 0.07)';
+      ctx.lineWidth = 1;
+      for (let x = 0; x <= W; x += 40) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
+      for (let y = 0; y <= H; y += 40) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+      ctx.restore();
+
+      if (hitFlash > 0) {
+        ctx.save();
+        ctx.fillStyle = `rgba(255, 77, 109, ${Math.min(0.35, hitFlash)})`;
+        ctx.fillRect(0, 0, W, H);
+        ctx.restore();
+      }
+
+      ctx.save();
+      ctx.shadowColor = '#ff2bd6'; ctx.shadowBlur = 10;
+      for (const e of enemies) {
+        ctx.fillStyle = e.col; ctx.strokeStyle = e.col; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(e.x, e.y, e.r, 0, Math.PI * 2); ctx.fill();
+        if (e.maxHp > 1) { ctx.strokeStyle = 'rgba(255,255,255,.6)'; ctx.beginPath(); ctx.arc(e.x, e.y, e.r + 4, 0, Math.PI * 2); ctx.stroke(); }
+      }
+      ctx.restore();
+
+      ctx.save();
+      for (const b of bullets) {
+        ctx.fillStyle = '#fff7c2';
+        ctx.shadowColor = '#ffd84d'; ctx.shadowBlur = 8;
+        ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.restore();
+
+      ctx.save();
+      for (const pt of parts) {
+        ctx.globalAlpha = Math.max(0, pt.life / pt.max);
+        ctx.fillStyle = pt.col;
+        ctx.fillRect(pt.x - 2, pt.y - 2, 4, 4);
+      }
+      ctx.restore();
+
+      ctx.save();
+      ctx.shadowColor = '#00f0ff'; ctx.shadowBlur = 16;
+      ctx.fillStyle = '#00f0ff';
+      ctx.beginPath(); ctx.arc(player.x, player.y, player.r, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = 'rgba(0,0,0,.35)';
+      ctx.beginPath(); ctx.arc(player.x, player.y, player.r * 0.45, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+
+      if (joy.active) {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(0, 240, 255, 0.35)';
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(joy.ox, joy.oy, 44, 0, Math.PI * 2); ctx.stroke();
+        ctx.fillStyle = 'rgba(0, 240, 255, 0.25)';
+        ctx.beginPath(); ctx.arc(joy.ox + joy.x * 44, joy.oy + joy.y * 44, 18, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    function loop(ts) {
+      if (!running) return;
+      const dt = Math.min(0.05, (ts - (lastTs || ts)) / 1000);
+      lastTs = ts;
+      update(dt);
+      if (!running) return;
+      draw();
+      raf = requestAnimationFrame(loop);
+    }
+
+    function start() {
+      resize();
+      cancelAnimationFrame(raf);
+      reset();
+      readyEl.style.display = 'none';
+      startBtn.textContent = t('aim_restart');
+      running = true;
+      lastTs = 0;
+      raf = requestAnimationFrame(loop);
+    }
+
+    function onPointerDown(ev) {
+      if (!running) return;
+      const rect = canvas.getBoundingClientRect();
+      joy.active = true;
+      joy.ox = ev.clientX - rect.left;
+      joy.oy = ev.clientY - rect.top;
+      joy.x = 0; joy.y = 0;
+      canvas.setPointerCapture && canvas.setPointerCapture(ev.pointerId);
+    }
+    function onPointerMove(ev) {
+      if (!joy.active) return;
+      const rect = canvas.getBoundingClientRect();
+      const dx = (ev.clientX - rect.left) - joy.ox;
+      const dy = (ev.clientY - rect.top) - joy.oy;
+      const len = Math.hypot(dx, dy);
+      if (len > 0) { joy.x = dx / Math.max(len, 44); joy.y = dy / Math.max(len, 44); }
+    }
+    function onPointerUp() { joy.active = false; joy.x = 0; joy.y = 0; }
+    function onKey(e) { keys[e.code] = e.type === 'keydown'; }
+    function onResize() { resize(); draw(); }
+
+    resize();
+    reset();
+    draw();
+    startBtn.addEventListener('click', start);
+    canvas.addEventListener('pointerdown', onPointerDown);
+    canvas.addEventListener('pointermove', onPointerMove);
+    canvas.addEventListener('pointerup', onPointerUp);
+    canvas.addEventListener('pointercancel', onPointerUp);
+    window.addEventListener('keydown', onKey);
+    window.addEventListener('keyup', onKey);
+    window.addEventListener('resize', onResize);
+
+    aimCleanup = () => {
+      running = false;
+      cancelAnimationFrame(raf);
+      canvas.removeEventListener('pointerdown', onPointerDown);
+      canvas.removeEventListener('pointermove', onPointerMove);
+      canvas.removeEventListener('pointerup', onPointerUp);
+      canvas.removeEventListener('pointercancel', onPointerUp);
+      window.removeEventListener('keydown', onKey);
+      window.removeEventListener('keyup', onKey);
+      window.removeEventListener('resize', onResize);
+    };
+  }
+
   // ---------- router ----------
   function route() {
     const hash = location.hash || '#/';
@@ -1012,6 +1336,7 @@
     if (hash.startsWith('#/aim')) return viewAim();
     if (hash.startsWith('#/ff')) return viewFF();
     if (hash.startsWith('#/esp')) return viewESP();
+    if (hash.startsWith('#/game')) return viewGame();
     if (hash.startsWith('#/admin')) return viewAdmin();
     return viewHome();
   }

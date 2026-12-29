@@ -3,6 +3,7 @@ window.HMD_I18N = {
   ar: {
     nav_ff: 'إعدادات فري فاير', ff_title: 'إعدادات فري فاير', ff_desc: 'دليل ضبط DPI من إعدادات الهاتف، الجرافيك، الحساسية، الأزرار، وروتين الإحماء.', ff_safe_note: 'هذه الإرشادات لإعدادات هاتفك واللعبة نفسها فقط. أي أداة خارجية تعدّل اللعبة (GFX tool، حقن، سكربت، ESP، أوتوماتيك) قد تؤدي إلى حظر حسابك — لا تستخدمها.',
     nav_esp: 'محاكي ESP', esp_title: 'محاكي ESP للتدريب', esp_desc: 'أهداف وهمية متحركة داخل المتصفح فقط — تدريب على تتبع الأهداف وقراءتها بسرعة. لا يتصل بأي لعبة ولا يقرأ لاعبين حقيقيين.', esp_score: 'النقاط', esp_time: 'الوقت', esp_ready: 'اضغط «ابدأ الجولة» واضرب الأهداف داخل المربعات', esp_box: 'المربعات', esp_lines: 'الخطوط', esp_labels: 'الأسماء',
+    nav_game: 'اللعبة', game_title: 'HmdTeam Arena', game_desc: 'حرّك البطل بإصبعك داخل الملعب — يطلق النار تلقائياً على أقرب عدو. انجَ أطول وقت وجمّع أعلى نقطة، كل موجة تزيد الصعوبة.', game_score: 'النقاط', game_life: 'الصحة', game_wave: 'الموجة', game_best: 'الأفضل', game_ready: 'اضغط «ابدأ الجولة» وحرّك بإصبعك داخل الملعب', game_over: 'انتهت اللعبة',
     dir: 'rtl', brand: 'HmdTeam', tagline: 'عضوية بأكواد دخول أحادية الاستخدام',
     nav_home: 'الرئيسية', nav_dash: 'لوحتي', nav_admin: 'لوحة المالك',
     hero_title: 'مرحباً بك في HmdTeam', hero_sub: 'دخول بكود خاص، تجربة نيون حديثة، وتحكم كامل للمالك.',
@@ -30,6 +31,7 @@ window.HMD_I18N = {
   en: {
     nav_ff: 'Free Fire Settings', ff_title: 'Free Fire Settings', ff_desc: 'Guide to DPI from phone settings, graphics, sensitivity, HUD layout and warm-up routine.', ff_safe_note: 'These tips cover your phone settings and the in-game settings only. Any external tool that modifies the game (GFX tool, injection, scripts, ESP, auto-tap) can get your account banned — do not use them.',
     nav_esp: 'ESP Simulator', esp_title: 'ESP Training Simulator', esp_desc: 'Simulated moving targets inside your browser only — practise fast target tracking and reading. It does not connect to any game or read real players.', esp_score: 'Score', esp_time: 'Time', esp_ready: 'Press “Start round” and hit the targets inside the boxes', esp_box: 'Boxes', esp_lines: 'Lines', esp_labels: 'Labels',
+    nav_game: 'Game', game_title: 'HmdTeam Arena', game_desc: 'Drag inside the arena to move — your hero auto-fires at the nearest enemy. Survive as long as you can; every wave gets harder.', game_score: 'Score', game_life: 'HP', game_wave: 'Wave', game_best: 'Best', game_ready: 'Press “Start round” and drag inside the arena to move', game_over: 'Game over',
     dir: 'ltr', brand: 'HmdTeam', tagline: 'Membership with single-use login codes',
     nav_home: 'Home', nav_dash: 'My panel', nav_admin: 'Owner panel',
     hero_title: 'Welcome to HmdTeam', hero_sub: 'Private-code access, a modern neon experience, full owner control.',
@@ -57,6 +59,7 @@ window.HMD_I18N = {
   tr: {
     nav_ff: 'Free Fire Ayarları', ff_title: 'Free Fire Ayarları', ff_desc: 'Telefon ayarlarından DPI, grafik, hassasiyet, tuş düzeni ve ısınma rutini rehberi.', ff_safe_note: 'Bu rehber yalnızca telefon ve oyun içi ayarları kapsar. Oyunu değiştiren harici araçlar (GFX tool, enjeksiyon, script, ESP, otomatik tıklama) hesabınızı yasaklatabilir — kullanmayın.',
     nav_esp: 'ESP Simülatörü', esp_title: 'ESP Eğitim Simülatörü', esp_desc: 'Yalnızca tarayıcı içinde simüle edilmiş hareketli hedefler — hızlı hedef takibi pratiği. Hiçbir oyuna bağlanmaz, gerçek oyuncuları okumaz.', esp_score: 'Skor', esp_time: 'Süre', esp_ready: '“Turu başlat”a bas ve kutulardaki hedefleri vur', esp_box: 'Kutular', esp_lines: 'Çizgiler', esp_labels: 'Etiketler',
+    nav_game: 'Oyun', game_title: 'HmdTeam Arena', game_desc: 'Hareket için arenada sürükle — kahramanın en yakın düşmana otomatik ateş eder. Hayatta kalmaya çalış; her dalga zorlaşır.', game_score: 'Skor', game_life: 'Can', game_wave: 'Dalga', game_best: 'En iyi', game_ready: '“Turu başlat”a bas ve hareket için arenada sürükle', game_over: 'Oyun bitti',
     dir: 'ltr', brand: 'HmdTeam', tagline: 'Tek kullanımlık giriş kodlarıyla üyelik',
     nav_home: 'Ana sayfa', nav_dash: 'Panelim', nav_admin: 'Sahip paneli',
     hero_title: 'HmdTeam’e hoş geldiniz', hero_sub: 'Özel kodla giriş, modern neon deneyim, tam sahip kontrolü.',
@@ -84,6 +87,7 @@ window.HMD_I18N = {
   fr: {
     nav_ff: 'Réglages Free Fire', ff_title: 'Réglages Free Fire', ff_desc: 'Guide : DPI depuis les réglages du téléphone, graphismes, sensibilité, disposition des touches et échauffement.', ff_safe_note: 'Ces conseils ne concernent que les réglages du téléphone et du jeu. Tout outil externe qui modifie le jeu (GFX tool, injection, scripts, ESP, auto-tap) peut faire bannir votre compte — ne les utilisez pas.',
     nav_esp: 'Simulateur ESP', esp_title: 'Simulateur d’entraînement ESP', esp_desc: 'Cibles mobiles simulées uniquement dans le navigateur — entraînement au suivi rapide des cibles. Ne se connecte à aucun jeu et ne lit aucun joueur réel.', esp_score: 'Score', esp_time: 'Temps', esp_ready: 'Appuyez sur « Commencer » et touchez les cibles dans les cadres', esp_box: 'Cadres', esp_lines: 'Lignes', esp_labels: 'Étiquettes',
+    nav_game: 'Jeu', game_title: 'HmdTeam Arena', game_desc: 'Glissez dans l’arène pour vous déplacer — votre héros tire automatiquement sur l’ennemi le plus proche. Survivez le plus longtemps possible ; chaque vague est plus dure.', game_score: 'Score', game_life: 'PV', game_wave: 'Vague', game_best: 'Meilleur', game_ready: 'Appuyez sur « Commencer » et glissez dans l’arène pour bouger', game_over: 'Partie terminée',
     dir: 'ltr', brand: 'HmdTeam', tagline: 'Adhésion avec codes de connexion à usage unique',
     nav_home: 'Accueil', nav_dash: 'Mon espace', nav_admin: 'Espace propriétaire',
     hero_title: 'Bienvenue sur HmdTeam', hero_sub: 'Accès par code privé, expérience néon moderne, contrôle total du propriétaire.',
@@ -111,6 +115,7 @@ window.HMD_I18N = {
   es: {
     nav_ff: 'Ajustes de Free Fire', ff_title: 'Ajustes de Free Fire', ff_desc: 'Guía: DPI desde los ajustes del teléfono, gráficos, sensibilidad, botones y calentamiento.', ff_safe_note: 'Estos consejos son solo para los ajustes del teléfono y del juego. Cualquier herramienta externa que modifique el juego (GFX tool, inyección, scripts, ESP, auto-tap) puede hacer que baneen tu cuenta — no las uses.',
     nav_esp: 'Simulador ESP', esp_title: 'Simulador de entrenamiento ESP', esp_desc: 'Objetivos móviles simulados solo dentro del navegador — práctica de seguimiento rápido de objetivos. No se conecta a ningún juego ni lee jugadores reales.', esp_score: 'Puntos', esp_time: 'Tiempo', esp_ready: 'Pulsa «Empezar ronda» y golpea los objetivos dentro de los cuadros', esp_box: 'Cuadros', esp_lines: 'Líneas', esp_labels: 'Etiquetas',
+    nav_game: 'Juego', game_title: 'HmdTeam Arena', game_desc: 'Arrastra dentro de la arena para moverte — tu héroe dispara automáticamente al enemigo más cercano. Sobrevive lo máximo que puedas; cada oleada es más difícil.', game_score: 'Puntos', game_life: 'Vida', game_wave: 'Oleada', game_best: 'Mejor', game_ready: 'Pulsa «Empezar ronda» y arrastra dentro de la arena para moverte', game_over: 'Fin del juego',
     dir: 'ltr', brand: 'HmdTeam', tagline: 'Membresía con códigos de acceso de un solo uso',
     nav_home: 'Inicio', nav_dash: 'Mi panel', nav_admin: 'Panel del dueño',
     hero_title: 'Bienvenido a HmdTeam', hero_sub: 'Acceso con código privado, experiencia neón moderna y control total del dueño.',
