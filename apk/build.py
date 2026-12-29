@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Builds hmd-drive.apk: a minimal WebView wrapper around assets/hmd-drive.html.
+"""Builds hmd-drive.apk (HmdCar 3.0): a minimal WebView wrapper around assets/drive3d.html.
 
 No Android SDK required on the host beyond: a JRE, Android build-tools' d8.jar and
 apksigner.jar, android.jar (platform), and ecj (Eclipse Java compiler).
@@ -15,10 +15,10 @@ D8_JAR = os.path.join(TOOLS, 'bt', 'android-14', 'lib', 'd8.jar')
 APKSIGNER_JAR = os.path.join(TOOLS, 'bt', 'android-14', 'lib', 'apksigner.jar')
 ECJ_JAR = os.path.join(TOOLS, 'ecj.jar')
 SITE = os.path.dirname(HERE)
-GAME_HTML = os.path.join(SITE, 'public', 'drive3d.html')
 ASSETS = [
     ('drive3d.html', 'assets/drive3d.html'),
     ('drive3d.js', 'assets/drive3d.js'),
+    ('hmd-icon.png', 'assets/hmd-icon.png'),
     ('three/three.min.js', 'assets/three/three.min.js'),
     ('three/RoomEnvironment.js', 'assets/three/RoomEnvironment.js'),
 ]
@@ -28,11 +28,12 @@ KSPASS_FILE = os.path.join(SITE, '.secrets', 'hmdteam-drive.pass')
 KS_ALIAS = 'hmdteamdrive'
 
 PKG = 'com.hmdteam.drive'
-APP_LABEL = 'HmdTeam Drive'
-VER_CODE = 2
-VER_NAME = '2.0'
+APP_LABEL = 'HmdCar'
+VER_CODE = 3
+VER_NAME = '3.0'
 MIN_SDK = 24
 TARGET_SDK = 33
+SCREEN_ORIENTATION = 6  # sensorLandscape
 
 # ---------------------------------------------------------------- AXML builder
 ANDROID_NS = 'http://schemas.android.com/apk/res/android'
@@ -87,7 +88,6 @@ def node(typ, payload):
     return struct.pack('<HHIII', typ, 16, 16 + len(payload), 1, 0xFFFFFFFF) + payload
 
 def build_axml(tree):
-    """tree: list of (kind, ...) ops with a shared pool for strings."""
     pool = Pool()
     uri = pool.add(ANDROID_NS)
     prefix = pool.add('android')
@@ -133,6 +133,7 @@ def build_axml(tree):
         sa('name', PKG + '.MainActivity', 0x01010003),
         ba('exported', True, 0x01010010),
         ia('configChanges', 0x0490, 0x0101001f),  # orientation|screenSize|keyboardHidden
+        ia('screenOrientation', SCREEN_ORIENTATION, 0x0101001e),
     ])
     start('intent-filter', [])
     start('action', [sa('name', 'android.intent.action.MAIN', 0x01010003)])
@@ -144,7 +145,6 @@ def build_axml(tree):
     end('application')
     end('manifest')
 
-    # pass 1 collects strings; pass 2 writes chunks with final indices (pool.add is idempotent)
     chunks = [node(0x0100, struct.pack('<II', prefix, uri))]
     for op in ops:
         if op[0] == 'start':
@@ -186,7 +186,7 @@ def main():
 
     # 2. compile java with ecj
     src = os.path.join(HERE, 'src', 'com', 'hmdteam', 'drive', 'MainActivity.java')
-    run([JAVA, '-jar', ECJ_JAR, '-source', '11', '-target', '11', '-nowarn',
+    run([JAVA, '-jar', ECJ_JAR, '-source', '8', '-target', '8', '-nowarn',
          '-classpath', ANDROID_JAR, '-d', classes, src])
 
     # 3. dex with d8
@@ -226,6 +226,8 @@ def main():
          '--ks-pass', 'pass:' + pw, '--key-pass', 'pass:' + pw,
          '--min-sdk-version', str(MIN_SDK), '--out', out, un])
     shutil.copy(out, os.path.join(HERE, 'hmd-drive.apk'))
+    for side in (out + '.idsig', os.path.join(HERE, 'hmd-drive.apk.idsig')):
+        if os.path.exists(side): os.remove(side)
     print('signed apk:', out, os.path.getsize(out), 'bytes')
 
     # 7. verify

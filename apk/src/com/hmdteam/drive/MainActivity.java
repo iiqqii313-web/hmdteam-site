@@ -1,6 +1,8 @@
 package com.hmdteam.drive;
 
 import android.app.Activity;
+import android.content.Intent;
+import android.net.Uri;
 import android.os.Bundle;
 import android.view.View;
 import android.view.Window;
@@ -29,7 +31,15 @@ public class MainActivity extends Activity {
         s.setMediaPlaybackRequiresUserGesture(false);
         s.setSupportZoom(false);
         s.setBuiltInZoomControls(false);
-        wv.setWebViewClient(new WebViewClient());
+        wv.setWebViewClient(new WebViewClient() {
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView view, String url) {
+                if (url != null && (url.startsWith("http://") || url.startsWith("https://"))) {
+                    try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url))); return true; } catch (Exception e) { return false; }
+                }
+                return false;
+            }
+        });
         wv.setWebChromeClient(new WebChromeClient());
         wv.setBackgroundColor(0xFF05070D);
         wv.setKeepScreenOn(true);
@@ -58,7 +68,10 @@ public class MainActivity extends Activity {
     @Override
     protected void onPause() {
         super.onPause();
-        if (wv != null) wv.onPause();
+        if (wv != null) {
+            wv.evaluateJavascript("window.__pauseOnBlur&&window.__pauseOnBlur()", null);
+            wv.onPause();
+        }
     }
 
     @Override
