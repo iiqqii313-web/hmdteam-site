@@ -642,12 +642,157 @@
     };
   }
 
+  // ---------- Free Fire settings guide ----------
+  const FF_GUIDE = {
+    ar: `
+      <div class="card guide-sec">
+        <h3>1) DPI / حجم الشاشة — من إعدادات الهاتف</h3>
+        <ol>
+          <li>افتح <b>الإعدادات</b> ← <b>حول الهاتف</b> ← اضغط على <b>رقم الإصدار (رقم البناء)</b> 7 مرات حتى يظهر «أنت الآن مطوّر».</li>
+          <li>ارجع ← <b>النظام والخيارات المتقدمة</b> ← <b>خيارات المطور</b>.</li>
+          <li>ابحث عن <b>أصغر عرض (Smallest width)</b>. غالباً قيمته 360dp تقريباً — سجّل الرقم الأصلي قبل التغيير.</li>
+          <li>جرّب <b>410–440dp</b> لمساحة رؤية أوسع وأزرار أصغر، أو <b>320–340dp</b> لأزرار أكبر وأوضح.</li>
+          <li>اضغط موافق (تُعاد تهيئة الشاشة) ثم افتح فري فاير.</li>
+          <li>للرجوع: نفس الخانة ← <b>إعادة تعيين</b> أو اكتب الرقم الأصلي.</li>
+        </ol>
+        <p class="sub">هذا إعداد شاشة من أندرويد نفسه ولا يلمس اللعبة ولا يحتاج أي أداة خارجية.</p>
+      </div>
+      <div class="card guide-sec">
+        <h3>2) الجرافيك والأداء</h3>
+        <ul>
+          <li>داخل اللعبة: <b>الإعدادات ← الشاشة</b>: الجودة <b>ناعم (Smooth)</b>، والإطارات <b>عالية</b> إن توفرت.</li>
+          <li>أغلق الاهتزاز وأوقف المؤثرات غير الضرورية.</li>
+          <li>على الهاتف: فعّل <b>وضع الأداء/الألعاب</b>، أوقف التطبيقات في الخلفية، واترك مساحة تخزين كافية.</li>
+          <li>العب فوق 50% بطارية وبعيداً عن الحرارة، وفضّل اتصال WiFi أو 4G ثابت (Ping أقل = استجابة أسرع).</li>
+        </ul>
+      </div>
+      <div class="card guide-sec">
+        <h3>3) الحساسية — قيم بداية مقترحة</h3>
+        <ul>
+          <li><b>General:</b> 95–100</li>
+          <li><b>Red Dot:</b> 95–100</li>
+          <li><b>2x Scope:</b> 90–100</li>
+          <li><b>4x Scope:</b> 85–95</li>
+          <li><b>Sniper Scope:</b> 60–80</li>
+          <li><b>Free Look:</b> 70–90</li>
+        </ul>
+        <p class="sub">اضبطها من إعدادات اللعبة ← الحساسية، وجرّبها 5 دقائق في الساحة التدريبية. عدّل 5–10 درجات فقط في كل مرة.</p>
+      </div>
+      <div class="card guide-sec">
+        <h3>4) ترتيب الأزرار (HUD)</h3>
+        <ul>
+          <li><b>إصبعين:</b> زر الإطلاق كبير قرب الإبهام الأيمن، وزرا القفز والانحناء على اليسار.</li>
+          <li><b>4 أصابع:</b> السبابة اليسرى للإطلاق واليمنى للقفز/الانحناء، والإبهام الأيمن للتصويب.</li>
+          <li>كبّر زر الإطلاق قليلاً واجعل شفافية الأزرار 70–80%.</li>
+        </ul>
+      </div>
+      <div class="card guide-sec">
+        <h3>5) روتين إحماء 10 دقائق</h3>
+        <ul>
+          <li>3 دقائق في <a href="#/aim" class="neon-cyan">مدرب التصويب</a> — مستوى صعب.</li>
+          <li>4 دقائق في الساحة التدريبية: تصويب على الرؤوس من مسافات مختلفة.</li>
+          <li>3 دقائق حركة: قفز + انحناء + تصويب.</li>
+        </ul>
+      </div>
+      <div class="card guide-sec warn-box">
+        <h3>6) مسموح وممنوع</h3>
+        <ul>
+          <li><b>مسموح وآمن:</b> إعدادات اللعبة نفسها، إعدادات الهاتف (DPI، الأداء)، والتدريب.</li>
+          <li><b>خطر حظر:</b> أي تطبيق يعدّل ملفات اللعبة أو يحقن أو يعمل فوقها (GFX tool، ESP، AimBot، سكربتات، أزرار أوتوماتيكية).</li>
+        </ul>
+      </div>
+    `,
+    en: `
+      <div class="card guide-sec">
+        <h3>1) DPI / Screen size — from your phone settings</h3>
+        <ol>
+          <li>Open <b>Settings</b> → <b>About phone</b> → tap <b>Build number</b> 7 times until developer mode is enabled.</li>
+          <li>Go back → <b>System &amp; updates</b> → <b>Developer options</b>.</li>
+          <li>Find <b>Smallest width</b> (usually around 360dp) — note the original value first.</li>
+          <li>Try <b>410–440dp</b> for a wider view with smaller buttons, or <b>320–340dp</b> for bigger buttons.</li>
+          <li>Confirm (the screen reloads) and open Free Fire.</li>
+          <li>To undo: same field → <b>Reset</b> or type the original value.</li>
+        </ol>
+        <p class="sub">This is an Android display setting; it does not touch the game or need any external tool.</p>
+      </div>
+      <div class="card guide-sec">
+        <h3>2) Graphics &amp; performance</h3>
+        <ul>
+          <li>In game: <b>Settings → Display</b>: quality <b>Smooth</b>, frames <b>High</b> if available.</li>
+          <li>Turn off vibration and unnecessary effects.</li>
+          <li>On the phone: enable <b>performance/game mode</b>, close background apps, keep free storage.</li>
+          <li>Play above 50% battery and away from heat; prefer stable Wi-Fi or 4G (lower ping = faster response).</li>
+        </ul>
+      </div>
+      <div class="card guide-sec">
+        <h3>3) Sensitivity — starting values</h3>
+        <ul>
+          <li><b>General:</b> 95–100</li>
+          <li><b>Red Dot:</b> 95–100</li>
+          <li><b>2x Scope:</b> 90–100</li>
+          <li><b>4x Scope:</b> 85–95</li>
+          <li><b>Sniper Scope:</b> 60–80</li>
+          <li><b>Free Look:</b> 70–90</li>
+        </ul>
+        <p class="sub">Set them in game Settings → Sensitivity and test for 5 minutes in the training ground. Adjust only 5–10 points at a time.</p>
+      </div>
+      <div class="card guide-sec">
+        <h3>4) HUD / button layout</h3>
+        <ul>
+          <li><b>2 fingers:</b> big fire button near the right thumb; jump and crouch buttons on the left.</li>
+          <li><b>4 fingers:</b> left index for fire, right index for jump/crouch, right thumb for aim.</li>
+          <li>Make the fire button slightly bigger and set button opacity to 70–80%.</li>
+        </ul>
+      </div>
+      <div class="card guide-sec">
+        <h3>5) 10-minute warm-up</h3>
+        <ul>
+          <li>3 minutes in the <a href="#/aim" class="neon-cyan">Aim Trainer</a> — hard mode.</li>
+          <li>4 minutes in the training ground: headshots from different ranges.</li>
+          <li>3 minutes of movement: jump + crouch + aim.</li>
+        </ul>
+      </div>
+      <div class="card guide-sec warn-box">
+        <h3>6) Allowed &amp; forbidden</h3>
+        <ul>
+          <li><b>Allowed &amp; safe:</b> the in-game settings, phone settings (DPI, performance), practice.</li>
+          <li><b>Ban risk:</b> any app that modifies the game files, injects or overlays it (GFX tool, ESP, AimBot, scripts, auto-tap).</li>
+        </ul>
+      </div>
+    `,
+  };
+
+  async function viewFF() {
+    clearTimers();
+    app.innerHTML = `<div class="card"><p class="sub">${esc(t('logging_in'))}</p></div>`;
+    const me = await api('/api/me').catch(() => null);
+    if (!me || me.status === 401) { location.hash = '#/'; return; }
+    if (me.status === 403) {
+      app.innerHTML = `<div class="card"><div class="msg error show">${esc(t('err_blocked'))}</div><button class="btn full" id="ff-out">${esc(t('logout'))}</button></div>`;
+      document.getElementById('ff-out').addEventListener('click', logoutUser);
+      return;
+    }
+    if (!me.ok) { app.innerHTML = `<div class="card"><div class="msg error show">${esc(t('err_network'))}</div></div>`; return; }
+    const u = me.data.user;
+    const body = FF_GUIDE[lang] || FF_GUIDE.en;
+    app.innerHTML = `
+      <div class="panel-head">
+        <h2>${esc(t('ff_title'))} — <span class="neon-cyan">${esc(t('welcome'))} ${esc(u.name || '')}</span></h2>
+        <button class="btn ghost small" id="ff-logout">${esc(t('logout'))}</button>
+      </div>
+      <div class="card"><p class="sub">${esc(t('ff_desc'))}</p><div class="msg error show">${esc(t('ff_safe_note'))}</div></div>
+      <div class="guide">${body}</div>
+    `;
+    document.getElementById('ff-logout').addEventListener('click', logoutUser);
+  }
+
   // ---------- router ----------
   function route() {
     const hash = location.hash || '#/';
     setActiveNav();
     if (hash.startsWith('#/dashboard')) return viewDashboard();
     if (hash.startsWith('#/aim')) return viewAim();
+    if (hash.startsWith('#/ff')) return viewFF();
     if (hash.startsWith('#/admin')) return viewAdmin();
     return viewHome();
   }

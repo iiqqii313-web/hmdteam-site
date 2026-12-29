@@ -1,6 +1,7 @@
 /* HmdTeam i18n — ar (default) + en, tr, fr, es */
 window.HMD_I18N = {
   ar: {
+    nav_ff: 'إعدادات فري فاير', ff_title: 'إعدادات فري فاير', ff_desc: 'دليل ضبط DPI من إعدادات الهاتف، الجرافيك، الحساسية، الأزرار، وروتين الإحماء.', ff_safe_note: 'هذه الإرشادات لإعدادات هاتفك واللعبة نفسها فقط. أي أداة خارجية تعدّل اللعبة (GFX tool، حقن، سكربت، ESP، أوتوماتيك) قد تؤدي إلى حظر حسابك — لا تستخدمها.',
     dir: 'rtl', brand: 'HmdTeam', tagline: 'عضوية بأكواد دخول أحادية الاستخدام',
     nav_home: 'الرئيسية', nav_dash: 'لوحتي', nav_admin: 'لوحة المالك',
     hero_title: 'مرحباً بك في HmdTeam', hero_sub: 'دخول بكود خاص، تجربة نيون حديثة، وتحكم كامل للمالك.',
@@ -26,6 +27,7 @@ window.HMD_I18N = {
     aim_ready: 'اضغط «ابدأ الجولة» واصطد الأهداف بأسرع ما يمكن', aim_round_over: 'انتهت الجولة', aim_new_record: 'رقم قياسي جديد!', aim_record_saved: 'حُفظت النتيجة', aim_saving: 'جارٍ الحفظ...', aim_lb_title: 'لوحة الصدارة', aim_lb_empty: 'لا نتائج بعد — كن أول من يسجل رقماً.', aim_you: 'أنت', col_best: 'أفضل نتيجة',
   },
   en: {
+    nav_ff: 'Free Fire Settings', ff_title: 'Free Fire Settings', ff_desc: 'Guide to DPI from phone settings, graphics, sensitivity, HUD layout and warm-up routine.', ff_safe_note: 'These tips cover your phone settings and the in-game settings only. Any external tool that modifies the game (GFX tool, injection, scripts, ESP, auto-tap) can get your account banned — do not use them.',
     dir: 'ltr', brand: 'HmdTeam', tagline: 'Membership with single-use login codes',
     nav_home: 'Home', nav_dash: 'My panel', nav_admin: 'Owner panel',
     hero_title: 'Welcome to HmdTeam', hero_sub: 'Private-code access, a modern neon experience, full owner control.',
@@ -51,6 +53,7 @@ window.HMD_I18N = {
     aim_ready: 'Press “Start round” and hit the targets as fast as you can', aim_round_over: 'Round over', aim_new_record: 'New record!', aim_record_saved: 'Score saved', aim_saving: 'Saving...', aim_lb_title: 'Leaderboard', aim_lb_empty: 'No scores yet — be the first to set a record.', aim_you: 'You', col_best: 'Best score',
   },
   tr: {
+    nav_ff: 'Free Fire Ayarları', ff_title: 'Free Fire Ayarları', ff_desc: 'Telefon ayarlarından DPI, grafik, hassasiyet, tuş düzeni ve ısınma rutini rehberi.', ff_safe_note: 'Bu rehber yalnızca telefon ve oyun içi ayarları kapsar. Oyunu değiştiren harici araçlar (GFX tool, enjeksiyon, script, ESP, otomatik tıklama) hesabınızı yasaklatabilir — kullanmayın.',
     dir: 'ltr', brand: 'HmdTeam', tagline: 'Tek kullanımlık giriş kodlarıyla üyelik',
     nav_home: 'Ana sayfa', nav_dash: 'Panelim', nav_admin: 'Sahip paneli',
     hero_title: 'HmdTeam’e hoş geldiniz', hero_sub: 'Özel kodla giriş, modern neon deneyim, tam sahip kontrolü.',
@@ -76,6 +79,7 @@ window.HMD_I18N = {
     aim_ready: '“Turu başlat”a bas ve hedefleri olabildiğince hızlı vur', aim_round_over: 'Tur bitti', aim_new_record: 'Yeni rekor!', aim_record_saved: 'Skor kaydedildi', aim_saving: 'Kaydediliyor...', aim_lb_title: 'Sıralama', aim_lb_empty: 'Henüz skor yok — ilk rekoru sen koy.', aim_you: 'Sen', col_best: 'En iyi skor',
   },
   fr: {
+    nav_ff: 'Réglages Free Fire', ff_title: 'Réglages Free Fire', ff_desc: 'Guide : DPI depuis les réglages du téléphone, graphismes, sensibilité, disposition des touches et échauffement.', ff_safe_note: 'Ces conseils ne concernent que les réglages du téléphone et du jeu. Tout outil externe qui modifie le jeu (GFX tool, injection, scripts, ESP, auto-tap) peut faire bannir votre compte — ne les utilisez pas.',
     dir: 'ltr', brand: 'HmdTeam', tagline: 'Adhésion avec codes de connexion à usage unique',
     nav_home: 'Accueil', nav_dash: 'Mon espace', nav_admin: 'Espace propriétaire',
     hero_title: 'Bienvenue sur HmdTeam', hero_sub: 'Accès par code privé, expérience néon moderne, contrôle total du propriétaire.',
@@ -101,6 +105,7 @@ window.HMD_I18N = {
     aim_ready: 'Appuyez sur « Commencer » et touchez les cibles le plus vite possible', aim_round_over: 'Partie terminée', aim_new_record: 'Nouveau record !', aim_record_saved: 'Score enregistré', aim_saving: 'Enregistrement...', aim_lb_title: 'Classement', aim_lb_empty: 'Aucun score pour l’instant — soyez le premier.', aim_you: 'Vous', col_best: 'Meilleur score',
   },
   es: {
+    nav_ff: 'Ajustes de Free Fire', ff_title: 'Ajustes de Free Fire', ff_desc: 'Guía: DPI desde los ajustes del teléfono, gráficos, sensibilidad, botones y calentamiento.', ff_safe_note: 'Estos consejos son solo para los ajustes del teléfono y del juego. Cualquier herramienta externa que modifique el juego (GFX tool, inyección, scripts, ESP, auto-tap) puede hacer que baneen tu cuenta — no las uses.',
     dir: 'ltr', brand: 'HmdTeam', tagline: 'Membresía con códigos de acceso de un solo uso',
     nav_home: 'Inicio', nav_dash: 'Mi panel', nav_admin: 'Panel del dueño',
     hero_title: 'Bienvenido a HmdTeam', hero_sub: 'Acceso con código privado, experiencia neón moderna y control total del dueño.',

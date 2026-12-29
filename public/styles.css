@@ -266,3 +266,11 @@ td code, .code { font-family: 'Orbitron', monospace; letter-spacing: .05em; colo
 .lb-name { flex: 1; }
 .lb-name em { color: var(--muted); font-style: normal; font-size: .8em; }
 .lb-score { font-family: 'Orbitron', sans-serif; font-weight: 900; color: var(--cyan); text-shadow: 0 0 10px rgba(0, 240, 255, .6); }
+
+/* Free Fire settings guide */
+.guide { display: grid; gap: 14px; }
+.guide-sec h3 { margin: 0 0 8px; font-size: 1.05rem; }
+.guide-sec ul, .guide-sec ol { margin: 8px 0; padding-inline-start: 20px; line-height: 1.9; }
+.guide-sec li { margin-bottom: 6px; }
+.guide-sec a { text-decoration: underline; }
+.warn-box { border-color: rgba(255, 77, 109, .45); }
