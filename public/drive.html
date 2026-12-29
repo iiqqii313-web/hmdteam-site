@@ -1108,7 +1108,6 @@ $('btnPause').addEventListener('click', pauseGame);
 $('btnResume').addEventListener('click', resumeGame);
 $('btnRestartP').addEventListener('click', () => startLevel(state.levelIdx));
 $('btnMenuP').addEventListener('click', toMenu);
-$('btnMenu').addEventListener('click', toMenu);
 document.addEventListener('visibilitychange', () => { if (document.hidden && state.mode === 'playing') pauseGame(); });
 
 // mute
