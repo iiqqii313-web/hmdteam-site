@@ -15,7 +15,13 @@ D8_JAR = os.path.join(TOOLS, 'bt', 'android-14', 'lib', 'd8.jar')
 APKSIGNER_JAR = os.path.join(TOOLS, 'bt', 'android-14', 'lib', 'apksigner.jar')
 ECJ_JAR = os.path.join(TOOLS, 'ecj.jar')
 SITE = os.path.dirname(HERE)
-GAME_HTML = os.path.join(SITE, 'public', 'drive.html')
+GAME_HTML = os.path.join(SITE, 'public', 'drive3d.html')
+ASSETS = [
+    ('drive3d.html', 'assets/drive3d.html'),
+    ('drive3d.js', 'assets/drive3d.js'),
+    ('three/three.min.js', 'assets/three/three.min.js'),
+    ('three/RoomEnvironment.js', 'assets/three/RoomEnvironment.js'),
+]
 BUILD = os.path.join(HERE, 'build')
 KEYSTORE = os.path.join(SITE, '.secrets', 'hmdteam-drive.p12')
 KSPASS_FILE = os.path.join(SITE, '.secrets', 'hmdteam-drive.pass')
@@ -23,8 +29,8 @@ KS_ALIAS = 'hmdteamdrive'
 
 PKG = 'com.hmdteam.drive'
 APP_LABEL = 'HmdTeam Drive'
-VER_CODE = 1
-VER_NAME = '1.0'
+VER_CODE = 2
+VER_NAME = '2.0'
 MIN_SDK = 24
 TARGET_SDK = 33
 
@@ -195,7 +201,8 @@ def main():
     with zipfile.ZipFile(un, 'w', zipfile.ZIP_DEFLATED) as z:
         z.write(manifest, 'AndroidManifest.xml')
         z.write(dex, 'classes.dex')
-        z.write(GAME_HTML, 'assets/hmd-drive.html')
+        for rel, arc in ASSETS:
+            z.write(os.path.join(SITE, 'public', rel), arc)
 
     # 5. keystore (create once, reuse for future updates)
     os.makedirs(os.path.dirname(KEYSTORE), exist_ok=True)

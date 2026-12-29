@@ -35,7 +35,7 @@ public class MainActivity extends Activity {
         wv.setKeepScreenOn(true);
         setContentView(wv);
         hideSystemUi();
-        wv.loadUrl("file:///android_asset/hmd-drive.html");
+        wv.loadUrl("file:///android_asset/drive3d.html");
     }
 
     private void hideSystemUi() {

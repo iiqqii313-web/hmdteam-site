@@ -11,7 +11,7 @@
 - حماية: scrypt لهاش كلمة مرور المالك، رموز جلسة عشوائية 32 بايت مخزنة كـ SHA-256، كوكيز HttpOnly/SameSite=Strict، حدود محاولات، CSP.
 - مدرب تصويب مدمج (`#/aim`، Canvas، 30 ثانية، 3 صعوبات) يميّز الموقع: أفضل نتيجة تُحفظ في الحساب وتظهر في لوحة صدارة عامة للمشتركين وفي لوحة المالك.
 
-- صفحات: دليل إعدادات فري فاير (`#/ff`)، محاكي ESP للتدريب (`#/esp`)، لعبة HmdTeam Arena (`#/game`)، ولعبة قيادة السيارات HmdTeam Drive (`/drive.html`، ملف HTML واحد يعمل بدون إنترنت، منشور أيضًا كأصل في GitHub Releases `v1.0-drive`/`hmd-drive.html`).
+- صفحات: دليل إعدادات فري فاير (`#/ff`)، محاكي ESP للتدريب (`#/esp`)، لعبة HmdTeam Arena (`#/game`)، ولعبة القيادة ثلاثية الأبعاد **HmdTeam Drive 3D** (`/drive3d.html` + `drive3d.js` + `three/three.min.js` + `three/RoomEnvironment.js` — WebGL/Three.js r147، 6 سيارات، 6 أجواء/طقس، 3 صعوبات، 8 مستويات 3–10 كم، زحام وتجاوز قريب وعملات وقلوب ونقاط، تعمل بدون إنترنت). `/drive.html` صار تحويلًا إلى `/drive3d.html`. تطبيق أندرويد: `public/hmd-drive.apk` (v2.0، WebView حول `drive3d.html` من assets، حزمة `com.hmdteam.drive`، موقّع v2/v3، المفتاح في `.secrets/hmdteam-drive.p12` يُعاد استخدامه للتحديثات، يُبنى عبر `python3 apk/build.py`، منشور في GitHub Releases `v1.0-drive`).
 - استضافة: Railway (مشروع hmdteam-site) مع دومين https://hmdteam-site-production.up.railway.app.
 
 ## الخطوة التالية
