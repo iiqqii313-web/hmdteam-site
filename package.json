@@ -1,0 +1,13 @@
+{
+  "name": "hmdteam-site",
+  "version": "1.0.0",
+  "private": true,
+  "description": "HmdTeam — neon membership portal with single-use access codes and owner control panel",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

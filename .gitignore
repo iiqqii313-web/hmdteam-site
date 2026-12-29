@@ -1,0 +1,4 @@
+data/
+.env
+.secrets/
+node_modules/

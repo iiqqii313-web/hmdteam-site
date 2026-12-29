@@ -1,0 +1,665 @@
+(function () {
+  'use strict';
+
+  const I18N = window.HMD_I18N || { ar: {} };
+  const LANGS = ['ar', 'en', 'tr', 'fr', 'es'];
+  const app = document.getElementById('app');
+  const toastEl = document.getElementById('toast');
+  const langSel = document.getElementById('lang-select');
+
+  let lang = localStorage.getItem('hmd_lang') || 'ar';
+  if (!I18N[lang]) lang = 'ar';
+  let refreshTimer = null;
+  let watchId = null;
+  let heartbeatTimer = null;
+  let aimCleanup = null;
+
+  // ---------- utils ----------
+  const t = (key) => (I18N[lang] && I18N[lang][key]) || I18N.en[key] || key;
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const fmtDate = (ts) => (ts ? new Date(ts).toLocaleString(lang === 'ar' ? 'ar-EG' : lang) : '—');
+  const fmtTime = (ts) => (ts ? new Date(ts).toLocaleTimeString(lang === 'ar' ? 'ar-EG' : lang, { hour: '2-digit', minute: '2-digit' }) : '—');
+
+  function toast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(toast._t);
+    toast._t = setTimeout(() => toastEl.classList.remove('show'), 1800);
+  }
+
+  async function api(path, opts = {}) {
+    const res = await fetch(path, {
+      method: opts.method || 'GET',
+      headers: opts.body ? { 'Content-Type': 'application/json' } : undefined,
+      body: opts.body ? JSON.stringify(opts.body) : undefined,
+      credentials: 'same-origin',
+    });
+    let data = {};
+    try { data = await res.json(); } catch (e) { /* ignore */ }
+    return { ok: res.ok, status: res.status, data };
+  }
+
+  function applyLang() {
+    document.documentElement.lang = lang;
+    document.documentElement.dir = I18N[lang].dir || 'ltr';
+    langSel.value = lang;
+    document.querySelectorAll('[data-i18n]').forEach((el) => { el.textContent = t(el.dataset.i18n); });
+    localStorage.setItem('hmd_lang', lang);
+  }
+
+  function setActiveNav() {
+    const hash = location.hash || '#/';
+    document.querySelectorAll('.nav a').forEach((a) => {
+      const target = a.getAttribute('href');
+      a.classList.toggle('active', target === hash || (target === '#/' && hash === '#'));
+    });
+  }
+
+  function clearTimers() {
+    if (refreshTimer) { clearInterval(refreshTimer); refreshTimer = null; }
+    if (heartbeatTimer) { clearInterval(heartbeatTimer); heartbeatTimer = null; }
+    if (aimCleanup) { aimCleanup(); aimCleanup = null; }
+    if (watchId !== null && navigator.geolocation) { navigator.geolocation.clearWatch(watchId); watchId = null; }
+  }
+
+  // ---------- views ----------
+  function viewHome() {
+    clearTimers();
+    app.innerHTML = `
+      <section class="hero">
+        <div>
+          <h1>${esc(t('hero_title'))}</h1>
+          <p class="lead">${esc(t('hero_sub'))}</p>
+          <div class="features">
+            <div class="feature"><span class="dot"></span><div><b>${esc(t('feat1_t'))}</b><span>${esc(t('feat1_d'))}</span></div></div>
+            <div class="feature"><span class="dot"></span><div><b>${esc(t('feat2_t'))}</b><span>${esc(t('feat2_d'))}</span></div></div>
+            <div class="feature"><span class="dot"></span><div><b>${esc(t('feat3_t'))}</b><span>${esc(t('feat3_d'))}</span></div></div>
+            <div class="feature"><span class="dot"></span><div><b>${esc(t('feat4_t'))}</b><span>${esc(t('feat4_d'))}</span></div></div>
+          </div>
+        </div>
+        <div class="card">
+          <h2>${esc(t('login_title'))}</h2>
+          <p class="sub">${esc(t('login_sub'))}</p>
+          <label for="code">${esc(t('code_label'))}</label>
+          <input id="code" class="code-input" type="text" placeholder="HMD-XXXX-XXXX-XXXX" autocomplete="off" maxlength="24" />
+          <label for="name">${esc(t('name_label'))}</label>
+          <input id="name" type="text" maxlength="60" autocomplete="nickname" />
+          <button class="btn full" id="login-btn">${esc(t('login_btn'))}</button>
+          <div class="msg" id="login-msg"></div>
+        </div>
+      </section>`;
+    const btn = document.getElementById('login-btn');
+    const msg = document.getElementById('login-msg');
+    const showErr = (key) => { msg.className = 'msg error show'; msg.textContent = t(key); };
+    const doLogin = async () => {
+      const code = document.getElementById('code').value.trim().toUpperCase();
+      if (!code) return showErr('err_code_required');
+      btn.disabled = true; btn.textContent = t('logging_in');
+      const r = await api('/api/login', { method: 'POST', body: { code, name: document.getElementById('name').value.trim(), lang } }).catch(() => null);
+      btn.disabled = false; btn.textContent = t('login_btn');
+      if (!r) return showErr('err_network');
+      if (!r.ok) return showErr(r.data.error === 'rate_limited' ? 'err_rate' : r.data.error || 'err_invalid');
+      location.hash = '#/dashboard';
+    };
+    btn.addEventListener('click', doLogin);
+    document.getElementById('code').addEventListener('keydown', (e) => { if (e.key === 'Enter') doLogin(); });
+    document.getElementById('name').addEventListener('keydown', (e) => { if (e.key === 'Enter') doLogin(); });
+  }
+
+  async function viewDashboard() {
+    clearTimers();
+    app.innerHTML = `<div class="card"><p class="sub">${esc(t('logging_in'))}</p></div>`;
+    const r = await api('/api/me').catch(() => null);
+    if (!r || r.status === 401) { location.hash = '#/'; return; }
+    if (r.status === 403) {
+      app.innerHTML = `<div class="card"><div class="msg error show">${esc(t('err_blocked'))}</div><button class="btn full" id="d-logout">${esc(t('logout'))}</button></div>`;
+      document.getElementById('d-logout').addEventListener('click', logoutUser);
+      return;
+    }
+    if (!r.ok) { app.innerHTML = `<div class="card"><div class="msg error show">${esc(t('err_network'))}</div></div>`; return; }
+    const u = r.data.user;
+    app.innerHTML = `
+      <div class="panel-head">
+        <h2>${esc(t('dash_title'))} — <span class="neon-cyan">${esc(t('welcome'))} ${esc(u.name || '')}</span></h2>
+        <button class="btn ghost small" id="d-logout">${esc(t('logout'))}</button>
+      </div>
+      <div class="card">
+        <div class="chips">
+          <span class="chip ok">${esc(t('status'))}: ${esc(t(u.status === 'active' ? 'active' : 'blocked'))}</span>
+          <span class="chip">${esc(t('your_code'))}: ${esc(u.code || '—')}</span>
+          <span class="chip pink">${esc(t('member_since'))}: ${fmtDate(u.createdAt)}</span>
+          <span class="chip">${esc(t('aim_best'))}: ${esc(String(u.bestScore || 0))}</span>
+        </div>
+        <h2>${esc(t('location_title'))}</h2>
+        <p class="sub">${esc(t('location_desc'))}</p>
+        <div class="row">
+          <button class="btn" id="share-loc">${esc(t('share_btn'))}</button>
+          <button class="btn ghost" id="stop-loc">${esc(t('stop_share_btn'))}</button>
+        </div>
+        <div class="msg" id="loc-msg"></div>
+      </div>`;
+
+    document.getElementById('d-logout').addEventListener('click', logoutUser);
+    const locMsg = document.getElementById('loc-msg');
+    const showLoc = (key, type) => { locMsg.className = `msg ${type} show`; locMsg.textContent = t(key); };
+
+    const sendPos = async (pos) => {
+      const { latitude, longitude, accuracy } = pos.coords;
+      const res = await api('/api/me/location', { method: 'POST', body: { lat: latitude, lng: longitude, acc: accuracy } }).catch(() => null);
+      if (!res || !res.ok) { showLoc(res && res.status === 403 ? 'err_blocked' : 'err_network', 'error'); return; }
+      showLoc('loc_shared', 'success');
+    };
+
+    document.getElementById('share-loc').addEventListener('click', () => {
+      if (!navigator.geolocation) return showLoc('loc_unsupported', 'error');
+      if (watchId !== null) navigator.geolocation.clearWatch(watchId);
+      watchId = navigator.geolocation.watchPosition(
+        sendPos,
+        (err) => showLoc(err && err.code === 1 ? 'loc_denied' : 'loc_unsupported', 'error'),
+        { enableHighAccuracy: true, maximumAge: 10000, timeout: 15000 }
+      );
+      navigator.geolocation.getCurrentPosition(sendPos, (err) => showLoc(err && err.code === 1 ? 'loc_denied' : 'loc_unsupported', 'error'), { enableHighAccuracy: true, timeout: 15000 });
+    });
+    document.getElementById('stop-loc').addEventListener('click', () => {
+      if (watchId !== null && navigator.geolocation) { navigator.geolocation.clearWatch(watchId); watchId = null; }
+      toast(t('stop_share_btn'));
+    });
+
+    heartbeatTimer = setInterval(async () => {
+      const hb = await api('/api/me/heartbeat', { method: 'POST' }).catch(() => null);
+      if (hb && hb.status === 403) { clearTimers(); toast(t('err_blocked')); location.hash = '#/'; }
+      if (hb && hb.status === 401) { clearTimers(); location.hash = '#/'; }
+    }, 45000);
+  }
+
+  async function logoutUser() {
+    await api('/api/me/logout', { method: 'POST' }).catch(() => null);
+    clearTimers();
+    location.hash = '#/';
+  }
+
+  async function viewAdmin() {
+    clearTimers();
+    app.innerHTML = `<div class="card"><p class="sub">${esc(t('logging_in'))}</p></div>`;
+    const r = await api('/api/admin/overview').catch(() => null);
+    if (!r) { app.innerHTML = `<div class="card"><div class="msg error show">${esc(t('err_network'))}</div></div>`; return; }
+    if (r.status === 401) return adminLoginView();
+    renderAdmin(r.data);
+    refreshTimer = setInterval(async () => {
+      if ((location.hash || '#/') !== '#/admin') return clearTimers();
+      const rr = await api('/api/admin/overview').catch(() => null);
+      if (rr && rr.ok) renderAdmin(rr.data);
+      if (rr && rr.status === 401) { clearTimers(); adminLoginView(); }
+    }, 8000);
+  }
+
+  function adminLoginView() {
+    app.innerHTML = `
+      <div class="card" style="max-width:460px;margin:40px auto">
+        <h2>${esc(t('admin_login'))}</h2>
+        <p class="sub">${esc(t('admin_user_hint'))}</p>
+        <label>${esc(t('username'))}</label>
+        <input id="a-user" type="text" value="MIEIZ" autocomplete="username" />
+        <label>${esc(t('password'))}</label>
+        <input id="a-pass" type="password" autocomplete="current-password" />
+        <button class="btn full" id="a-login">${esc(t('enter'))}</button>
+        <div class="msg" id="a-msg"></div>
+      </div>`;
+    const doLogin = async () => {
+      const msg = document.getElementById('a-msg');
+      const btn = document.getElementById('a-login');
+      btn.disabled = true;
+      const res = await api('/api/admin/login', { method: 'POST', body: { username: document.getElementById('a-user').value.trim(), password: document.getElementById('a-pass').value } }).catch(() => null);
+      btn.disabled = false;
+      if (!res) { msg.className = 'msg error show'; msg.textContent = t('err_network'); return; }
+      if (!res.ok) { msg.className = 'msg error show'; msg.textContent = t(res.data.error === 'rate_limited' ? 'err_rate' : 'admin_bad'); return; }
+      viewAdmin();
+    };
+    document.getElementById('a-login').addEventListener('click', doLogin);
+    document.getElementById('a-pass').addEventListener('keydown', (e) => { if (e.key === 'Enter') doLogin(); });
+  }
+
+  function renderAdmin(data) {
+    const s = data.stats;
+    const codes = data.codes.slice().reverse();
+    const users = data.users.slice().reverse();
+
+    app.innerHTML = `
+      <div class="panel-head">
+        <h2>${esc(t('admin_title'))} — <span class="neon-pink">@${esc(data.username)}</span></h2>
+        <button class="btn ghost small" id="a-logout">${esc(t('admin_logout'))}</button>
+      </div>
+
+      <div class="kv">
+        <div class="stat"><b>${s.codesTotal}</b><span>${esc(t('stats_codes'))}</span></div>
+        <div class="stat"><b>${s.codesUnused}</b><span>${esc(t('stats_unused'))}</span></div>
+        <div class="stat"><b>${s.codesUsed}</b><span>${esc(t('stats_used'))}</span></div>
+        <div class="stat"><b>${s.users}</b><span>${esc(t('stats_users'))}</span></div>
+        <div class="stat"><b>${s.online}</b><span>${esc(t('stats_online'))}</span></div>
+        <div class="stat"><b>${s.blocked}</b><span>${esc(t('stats_blocked'))}</span></div>
+      </div>
+
+      <div class="card">
+        <h2>${esc(t('gen_title'))}</h2>
+        <p class="sub">${esc(t('gen_desc'))}</p>
+        <div class="row">
+          <div class="grow" style="max-width:180px">
+            <label>${esc(t('gen_count'))}</label>
+            <input id="gen-count" type="number" min="1" max="50" value="1" />
+          </div>
+          <button class="btn" id="gen-btn" style="align-self:flex-end">${esc(t('gen_btn'))}</button>
+        </div>
+        <div class="generated" id="gen-result">
+          <div>${esc(t('gen_done'))}</div>
+          <div class="codes-list" id="gen-codes"></div>
+        </div>
+      </div>
+
+      <h3 class="section-title">${esc(t('codes_title'))}</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>${esc(t('col_code'))}</th><th>${esc(t('col_status'))}</th><th>${esc(t('col_created'))}</th><th>${esc(t('col_usedby'))}</th><th>${esc(t('col_actions'))}</th></tr></thead>
+          <tbody>
+            ${codes.length ? codes.map(codeRow).join('') : `<tr><td colspan="5" class="empty">${esc(t('no_codes'))}</td></tr>`}
+          </tbody>
+        </table>
+      </div>
+
+      <h3 class="section-title">${esc(t('users_title'))}</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>${esc(t('col_user'))}</th><th>${esc(t('col_code'))}</th><th>${esc(t('col_status'))}</th><th>${esc(t('col_best'))}</th><th>${esc(t('col_last'))}</th><th>${esc(t('col_loc'))}</th><th>${esc(t('col_actions'))}</th></tr></thead>
+          <tbody>
+            ${users.length ? users.map(userRow).join('') : `<tr><td colspan="7" class="empty">${esc(t('no_users'))}</td></tr>`}
+          </tbody>
+        </table>
+      </div>
+
+      <div class="card" style="margin-top:30px">
+        <h2>${esc(t('change_pass'))}</h2>
+        <label>${esc(t('new_pass'))}</label>
+        <div class="row">
+          <input id="new-pass" class="grow" type="password" autocomplete="new-password" />
+          <button class="btn ghost" id="save-pass">${esc(t('save'))}</button>
+        </div>
+        <div class="msg" id="pass-msg"></div>
+      </div>`;
+
+    document.getElementById('a-logout').addEventListener('click', async () => {
+      await api('/api/admin/logout', { method: 'POST' }).catch(() => null);
+      clearTimers(); adminLoginView();
+    });
+
+    document.getElementById('gen-btn').addEventListener('click', async () => {
+      const count = Math.max(1, Math.min(50, Number(document.getElementById('gen-count').value) || 1));
+      const res = await api('/api/admin/codes', { method: 'POST', body: { count } }).catch(() => null);
+      if (!res || !res.ok) return toast(t('err_network'));
+      const wrap = document.getElementById('gen-result');
+      document.getElementById('gen-codes').innerHTML = res.data.codes.map((c) => `<code>${esc(c)}</code>`).join(' ');
+      wrap.classList.add('show');
+      await viewAdmin();
+      const again = document.getElementById('gen-result');
+      if (again) {
+        again.classList.add('show');
+        document.getElementById('gen-codes').innerHTML = res.data.codes.map((c) => `<code>${esc(c)}</code>`).join(' ');
+        again.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    });
+
+    document.querySelectorAll('[data-copy]').forEach((b) => b.addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(b.dataset.copy); toast(t('copied')); } catch (e) { toast(b.dataset.copy); }
+    }));
+    document.querySelectorAll('[data-revoke]').forEach((b) => b.addEventListener('click', async () => {
+      await api('/api/admin/codes/revoke', { method: 'POST', body: { code: b.dataset.revoke } }).catch(() => null);
+      viewAdmin();
+    }));
+    document.querySelectorAll('[data-action]').forEach((b) => b.addEventListener('click', async () => {
+      const { action, id } = b.dataset;
+      if (action === 'delete' && !confirm(t('confirm_delete'))) return;
+      await api('/api/admin/users/' + action, { method: 'POST', body: { id } }).catch(() => null);
+      viewAdmin();
+    }));
+    document.querySelectorAll('[data-locate]').forEach((a) => a.addEventListener('click', () => {
+      const [lat, lng] = a.dataset.locate.split(',').map(Number);
+      window.open(`https://www.openstreetmap.org/?mlat=${lat}&mlon=${lng}#map=15/${lat}/${lng}`, '_blank', 'noopener');
+    }));
+
+    document.getElementById('save-pass').addEventListener('click', async () => {
+      const msg = document.getElementById('pass-msg');
+      const res = await api('/api/admin/password', { method: 'POST', body: { password: document.getElementById('new-pass').value } }).catch(() => null);
+      msg.className = `msg show ${res && res.ok ? 'success' : 'error'}`;
+      msg.textContent = res && res.ok ? t('pass_changed') : t('new_pass');
+    });
+  }
+
+  function codeRow(c) {
+    const st = c.revoked ? ['st_revoked', 'bad'] : c.usedAt ? ['st_used', 'pink'] : ['st_unused', 'ok'];
+    const actions = [
+      `<button class="btn ghost small" data-copy="${esc(c.code)}">${esc(t('copy'))}</button>`,
+      (!c.usedAt && !c.revoked) ? `<button class="btn danger small" data-revoke="${esc(c.code)}">${esc(t('revoke'))}</button>` : '',
+    ].join(' ');
+    return `<tr>
+      <td><code>${esc(c.code)}</code></td>
+      <td><span class="chip ${st[1]}">${esc(t(st[0]))}</span></td>
+      <td>${fmtDate(c.createdAt)}</td>
+      <td>${c.usedBy ? esc(c.usedBy) : '—'}</td>
+      <td><div class="row">${actions}</div></td>
+    </tr>`;
+  }
+
+  function userRow(u) {
+    const loc = u.location
+      ? `<button class="btn ghost small" data-locate="${u.location.lat},${u.location.lng}">${esc(t('locate'))}</button>`
+      : `<span style="color:var(--muted)">${esc(t('no_location'))}</span>`;
+    const actions = [
+      u.status === 'blocked'
+        ? `<button class="btn ok small" data-action="unblock" data-id="${esc(u.id)}">${esc(t('unblock'))}</button>`
+        : `<button class="btn danger small" data-action="block" data-id="${esc(u.id)}">${esc(t('block'))}</button>`,
+      `<button class="btn ghost small" data-action="kick" data-id="${esc(u.id)}">${esc(t('kick'))}</button>`,
+      `<button class="btn ghost small" data-action="delete" data-id="${esc(u.id)}">${esc(t('delete'))}</button>`,
+    ].join(' ');
+    return `<tr>
+      <td><b>${esc(u.name || 'Player')}</b><br><span style="color:var(--muted);font-size:.78rem">${esc(u.id)}</span></td>
+      <td><code>${esc(u.code)}</code></td>
+      <td><span class="chip ${u.status === 'blocked' ? 'bad' : u.online ? 'ok' : ''}">${esc(t(u.status === 'blocked' ? 'blocked' : u.online ? 'online' : 'offline'))}</span></td>
+      <td><b class="neon-cyan">${esc(String(u.bestScore || 0))}</b></td>
+      <td>${fmtTime(u.lastSeen)}</td>
+      <td>${loc}</td>
+      <td><div class="row">${actions}</div></td>
+    </tr>`;
+  }
+
+  // ---------- aim trainer ----------
+  async function viewAim() {
+    clearTimers();
+    app.innerHTML = `<div class="card"><p class="sub">${esc(t('logging_in'))}</p></div>`;
+    const me = await api('/api/me').catch(() => null);
+    if (!me || me.status === 401) { location.hash = '#/'; return; }
+    if (me.status === 403) {
+      app.innerHTML = `<div class="card"><div class="msg error show">${esc(t('err_blocked'))}</div><button class="btn full" id="aim-out">${esc(t('logout'))}</button></div>`;
+      document.getElementById('aim-out').addEventListener('click', logoutUser);
+      return;
+    }
+    if (!me.ok) { app.innerHTML = `<div class="card"><div class="msg error show">${esc(t('err_network'))}</div></div>`; return; }
+    const u = me.data.user;
+
+    app.innerHTML = `
+      <div class="panel-head">
+        <h2>${esc(t('aim_title'))} — <span class="neon-cyan">${esc(t('welcome'))} ${esc(u.name || '')}</span></h2>
+        <button class="btn ghost small" id="aim-logout">${esc(t('logout'))}</button>
+      </div>
+      <div class="card aim-card">
+        <p class="sub">${esc(t('aim_desc'))}</p>
+        <div class="chips">
+          <span class="chip ok">${esc(t('aim_best'))}: <b id="aim-best">${esc(String(u.bestScore || 0))}</b></span>
+          <span class="chip">${esc(t('aim_games'))}: <b id="aim-games">${esc(String(u.gamesPlayed || 0))}</b></span>
+        </div>
+        <div class="row aim-controls">
+          <div class="grow" style="max-width:220px">
+            <label for="aim-diff">${esc(t('aim_diff'))}</label>
+            <select id="aim-diff" class="field">
+              <option value="easy">${esc(t('aim_easy'))}</option>
+              <option value="normal" selected>${esc(t('aim_normal'))}</option>
+              <option value="hard">${esc(t('aim_hard'))}</option>
+            </select>
+          </div>
+          <button class="btn" id="aim-start" style="align-self:flex-end">${esc(t('aim_start'))}</button>
+        </div>
+        <div class="aim-stage" id="aim-stage">
+          <canvas id="aim-canvas"></canvas>
+          <div class="aim-hud">
+            <span>${esc(t('aim_time'))}: <b id="aim-time">30</b></span>
+            <span>${esc(t('aim_score'))}: <b id="aim-score">0</b></span>
+            <span>${esc(t('aim_acc'))}: <b id="aim-acc">100%</b></span>
+          </div>
+          <div class="aim-ready" id="aim-ready">${esc(t('aim_ready'))}</div>
+        </div>
+        <div class="aim-result" id="aim-result"></div>
+      </div>
+      <div class="card" style="margin-top:24px">
+        <h2>${esc(t('aim_lb_title'))}</h2>
+        <div id="aim-lb" class="lb-wrap"></div>
+      </div>`;
+
+    document.getElementById('aim-logout').addEventListener('click', logoutUser);
+
+    const canvas = document.getElementById('aim-canvas');
+    const ctx = canvas.getContext('2d');
+    const stage = document.getElementById('aim-stage');
+    const timeEl = document.getElementById('aim-time');
+    const scoreEl = document.getElementById('aim-score');
+    const accEl = document.getElementById('aim-acc');
+    const readyEl = document.getElementById('aim-ready');
+    const resultEl = document.getElementById('aim-result');
+    const startBtn = document.getElementById('aim-start');
+    const diffSel = document.getElementById('aim-diff');
+    const bestEl = document.getElementById('aim-best');
+    const gamesEl = document.getElementById('aim-games');
+    const lbWrap = document.getElementById('aim-lb');
+
+    const DIFFS = {
+      easy: { radius: 34, ttl: 1400, spawn: 780, color: '#00f0ff' },
+      normal: { radius: 26, ttl: 1000, spawn: 620, color: '#ff2bd6' },
+      hard: { radius: 18, ttl: 720, spawn: 500, color: '#8b5cff' },
+    };
+    const ROUND_MS = 30000;
+
+    let raf = 0;
+    let running = false;
+    let W = 0, H = 0, dpr = 1;
+    let targets = [];
+    let ripples = [];
+    let lastSpawn = 0, score = 0, hits = 0, shots = 0, endAt = 0;
+
+    function resize() {
+      const rect = stage.getBoundingClientRect();
+      W = Math.max(240, Math.round(rect.width));
+      H = Math.max(260, Math.round(rect.height));
+      dpr = Math.min(2, window.devicePixelRatio || 1);
+      canvas.width = Math.round(W * dpr);
+      canvas.height = Math.round(H * dpr);
+      canvas.style.width = W + 'px';
+      canvas.style.height = H + 'px';
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    function hud() {
+      const acc = shots ? Math.round((hits / shots) * 100) : 100;
+      scoreEl.textContent = String(score);
+      accEl.textContent = acc + '%';
+      if (running) timeEl.textContent = String(Math.max(0, Math.ceil((endAt - performance.now()) / 1000)));
+    }
+
+    function spawn(ts, diff) {
+      const margin = diff.radius + 10;
+      const x = margin + Math.random() * Math.max(1, W - margin * 2);
+      const y = margin + Math.random() * Math.max(1, H - margin * 2);
+      targets.push({ x, y, r: diff.radius, born: ts, ttl: diff.ttl, color: diff.color });
+      if (targets.length > 5) targets.shift();
+    }
+
+    function draw(ts) {
+      ctx.clearRect(0, 0, W, H);
+      ctx.save();
+      ctx.strokeStyle = 'rgba(0, 240, 255, 0.08)';
+      ctx.lineWidth = 1;
+      for (let x = 0; x <= W; x += 40) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
+      for (let y = 0; y <= H; y += 40) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+      ctx.restore();
+
+      targets.forEach((tg) => {
+        const age = ts - tg.born;
+        const rem = Math.max(0, 1 - age / tg.ttl);
+        const pop = Math.min(1, age / 110);
+        const r = tg.r * (0.65 + 0.35 * pop);
+        ctx.save();
+        ctx.globalAlpha = Math.min(1, rem * 2);
+        ctx.shadowColor = tg.color;
+        ctx.shadowBlur = 22;
+        ctx.strokeStyle = tg.color;
+        ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(tg.x, tg.y, r, 0, Math.PI * 2); ctx.stroke();
+        ctx.beginPath(); ctx.arc(tg.x, tg.y, r * 0.55, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(4, 5, 14, 0.85)'; ctx.fill();
+        ctx.beginPath(); ctx.arc(tg.x, tg.y, r * 0.22, 0, Math.PI * 2);
+        ctx.fillStyle = tg.color; ctx.fill();
+        ctx.shadowBlur = 0;
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(tg.x, tg.y, r + 5, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * rem); ctx.stroke();
+        ctx.restore();
+      });
+
+      ripples = ripples.filter((rp) => ts - rp.born < 280);
+      ripples.forEach((rp) => {
+        const p = (ts - rp.born) / 280;
+        ctx.save();
+        ctx.globalAlpha = 1 - p;
+        ctx.strokeStyle = rp.color;
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(rp.x, rp.y, 8 + p * 26, 0, Math.PI * 2); ctx.stroke();
+        ctx.restore();
+      });
+    }
+
+    function loop(ts) {
+      if (!running) return;
+      const diff = DIFFS[diffSel.value] || DIFFS.normal;
+      if (ts - lastSpawn >= diff.spawn) { spawn(ts, diff); lastSpawn = ts; }
+      targets = targets.filter((tg) => ts - tg.born < tg.ttl);
+      draw(ts);
+      hud();
+      if (ts >= endAt) return finish();
+      raf = requestAnimationFrame(loop);
+    }
+
+    function onPointerDown(e) {
+      if (!running) return;
+      e.preventDefault();
+      const rect = canvas.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
+      shots += 1;
+      let idx = -1;
+      for (let i = targets.length - 1; i >= 0; i--) {
+        const tg = targets[i];
+        if ((x - tg.x) ** 2 + (y - tg.y) ** 2 <= (tg.r + 6) ** 2) { idx = i; break; }
+      }
+      if (idx >= 0) {
+        const tg = targets[idx];
+        const speed = Math.max(0, 1 - (performance.now() - tg.born) / tg.ttl);
+        score += 10 + Math.round(speed * 5);
+        hits += 1;
+        targets.splice(idx, 1);
+        ripples.push({ x: tg.x, y: tg.y, born: performance.now(), color: tg.color });
+      } else {
+        ripples.push({ x, y, born: performance.now(), color: '#ff4d6d' });
+      }
+      hud();
+    }
+
+    async function finish() {
+      running = false;
+      cancelAnimationFrame(raf);
+      raf = 0;
+      targets = [];
+      draw(performance.now());
+      timeEl.textContent = '0';
+      readyEl.style.display = 'flex';
+      readyEl.textContent = t('aim_round_over');
+      startBtn.disabled = true;
+      resultEl.classList.remove('show');
+      resultEl.innerHTML = `<span class="sub">${esc(t('aim_saving'))}</span>`;
+      const r = await api('/api/me/score', { method: 'POST', body: { score, hits, shots } }).catch(() => null);
+      startBtn.disabled = false;
+      if (!r || !r.ok) {
+        resultEl.innerHTML = `<span class="msg error show">${esc(t('err_network'))}</span>`;
+        return;
+      }
+      bestEl.textContent = String(r.data.bestScore);
+      gamesEl.textContent = String(r.data.gamesPlayed);
+      const acc = shots ? Math.round((hits / shots) * 100) : 0;
+      resultEl.innerHTML = `
+        <div class="aim-summary">
+          <b>${esc(t('aim_round_over'))}</b>
+          <span>${esc(t('aim_score'))}: <b class="neon-cyan">${score}</b></span>
+          <span>${esc(t('aim_hits'))}: ${hits}</span>
+          <span>${esc(t('aim_shots'))}: ${shots}</span>
+          <span>${esc(t('aim_acc'))}: ${acc}%</span>
+          <span class="chip ok">${esc(t(r.data.newRecord ? 'aim_new_record' : 'aim_record_saved'))}</span>
+        </div>`;
+      resultEl.classList.add('show');
+      readyEl.textContent = t('aim_ready');
+      loadLb();
+    }
+
+    function start() {
+      const diff = DIFFS[diffSel.value] || DIFFS.normal;
+      running = true;
+      targets = [];
+      ripples = [];
+      score = 0; hits = 0; shots = 0;
+      const ts = performance.now();
+      endAt = ts + ROUND_MS;
+      lastSpawn = ts - diff.spawn;
+      readyEl.style.display = 'none';
+      resultEl.classList.remove('show');
+      resultEl.innerHTML = '';
+      timeEl.textContent = String(Math.ceil(ROUND_MS / 1000));
+      hud();
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(loop);
+    }
+
+    async function loadLb() {
+      const r = await api('/api/leaderboard').catch(() => null);
+      if (!r || !r.ok) { lbWrap.innerHTML = `<span class="msg error show">${esc(t('err_network'))}</span>`; return; }
+      const top = r.data.top || [];
+      if (!top.length) { lbWrap.innerHTML = `<span style="color:var(--muted)">${esc(t('aim_lb_empty'))}</span>`; return; }
+      lbWrap.innerHTML = `<div class="lb-list">` + top.map((p, i) => `
+        <div class="lb-row ${p.me ? 'me' : ''}">
+          <span class="lb-rank">#${i + 1}</span>
+          <span class="lb-name">${esc(p.name)}${p.me ? ` <em>(${esc(t('aim_you'))})</em>` : ''}</span>
+          <span class="lb-score">${esc(String(p.bestScore))}</span>
+        </div>`).join('') + `</div>`;
+    }
+
+    function onResize() { resize(); if (!running) draw(performance.now()); }
+
+    resize();
+    draw(performance.now());
+    loadLb();
+    canvas.addEventListener('pointerdown', onPointerDown);
+    window.addEventListener('resize', onResize);
+    startBtn.addEventListener('click', start);
+    diffSel.addEventListener('change', () => { if (!running) draw(performance.now()); });
+
+    aimCleanup = () => {
+      running = false;
+      if (raf) cancelAnimationFrame(raf);
+      canvas.removeEventListener('pointerdown', onPointerDown);
+      window.removeEventListener('resize', onResize);
+    };
+  }
+
+  // ---------- router ----------
+  function route() {
+    const hash = location.hash || '#/';
+    setActiveNav();
+    if (hash.startsWith('#/dashboard')) return viewDashboard();
+    if (hash.startsWith('#/aim')) return viewAim();
+    if (hash.startsWith('#/admin')) return viewAdmin();
+    return viewHome();
+  }
+
+  langSel.addEventListener('change', () => {
+    lang = langSel.value;
+    applyLang();
+    route();
+  });
+  window.addEventListener('hashchange', route);
+
+  document.getElementById('year').textContent = new Date().getFullYear();
+  applyLang();
+  route();
+})();
