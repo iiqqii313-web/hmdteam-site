@@ -1087,7 +1087,8 @@ function renderMenu() {
     <div class="lvls" id="lvlGrid">${lvlHtml}</div>
     <button class="bigbtn" id="btnStart">ابدأ القيادة</button>
     <div class="tips">الجوال: أزرار الأسفل (◀ ▶ يسار/يمين — بنزين — فرامل)<br>الكمبيوتر: الأسهم أو WASD • P للإيقاف المؤقت<br>أفضل نتيجة: ${bestTotal} • الطرق فيها فروع — اتجه حسب لافتة السهم</div>
-    <a class="dl" href="https://github.com/iiqqii313-web/hmdteam-site/releases/latest/download/hmd-drive.html" target="_blank" rel="noopener">⬇ حمّل اللعبة ملفًا واحدًا للعب بدون إنترنت</a>`;
+    <a class="dl" href="https://github.com/iiqqii313-web/hmdteam-site/releases/latest/download/hmd-drive.apk" target="_blank" rel="noopener">⬇ تحميل تطبيق APK للأندرويد</a>
+    <a class="dl" href="https://github.com/iiqqii313-web/hmdteam-site/releases/latest/download/hmd-drive.html" target="_blank" rel="noopener">⬇ أو حمّل اللعبة ملف HTML واحد (بدون تثبيت)</a>`;
 
   let chosenLvl = selIdx;
   p.querySelectorAll('[data-car]').forEach((b) => b.addEventListener('click', () => { save.car = b.dataset.car; saveAll(); renderMenu(); }));
