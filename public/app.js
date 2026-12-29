@@ -786,6 +786,224 @@
     document.getElementById('ff-logout').addEventListener('click', logoutUser);
   }
 
+  // ---------- ESP simulator (offline training demo) ----------
+  async function viewESP() {
+    clearTimers();
+    app.innerHTML = `<div class="card"><p class="sub">${esc(t('logging_in'))}</p></div>`;
+    const me = await api('/api/me').catch(() => null);
+    if (!me || me.status === 401) { location.hash = '#/'; return; }
+    if (me.status === 403) {
+      app.innerHTML = `<div class="card"><div class="msg error show">${esc(t('err_blocked'))}</div><button class="btn full" id="esp-out">${esc(t('logout'))}</button></div>`;
+      document.getElementById('esp-out').addEventListener('click', logoutUser);
+      return;
+    }
+    if (!me.ok) { app.innerHTML = `<div class="card"><div class="msg error show">${esc(t('err_network'))}</div></div>`; return; }
+    const u = me.data.user;
+
+    app.innerHTML = `
+      <div class="panel-head">
+        <h2>${esc(t('esp_title'))} — <span class="neon-cyan">${esc(t('welcome'))} ${esc(u.name || '')}</span></h2>
+        <button class="btn ghost small" id="esp-logout">${esc(t('logout'))}</button>
+      </div>
+      <div class="card aim-card">
+        <p class="sub">${esc(t('esp_desc'))}</p>
+        <div class="chips">
+          <span class="chip ok">${esc(t('esp_score'))}: <b id="esp-score">0</b></span>
+          <span class="chip">${esc(t('esp_time'))}: <b id="esp-time">30</b></span>
+        </div>
+        <div class="row aim-controls">
+          <button class="btn" id="esp-start" style="align-self:flex-end">${esc(t('aim_start'))}</button>
+          <button class="btn ghost small" id="esp-box">${esc(t('esp_box'))}: ON</button>
+          <button class="btn ghost small" id="esp-lines">${esc(t('esp_lines'))}: ON</button>
+          <button class="btn ghost small" id="esp-labels">${esc(t('esp_labels'))}: ON</button>
+        </div>
+        <div class="aim-stage" id="esp-stage">
+          <canvas id="esp-canvas"></canvas>
+          <div class="aim-ready" id="esp-ready">${esc(t('esp_ready'))}</div>
+        </div>
+      </div>`;
+
+    document.getElementById('esp-logout').addEventListener('click', logoutUser);
+
+    const canvas = document.getElementById('esp-canvas');
+    const ctx = canvas.getContext('2d');
+    const stage = document.getElementById('esp-stage');
+    const timeEl = document.getElementById('esp-time');
+    const scoreEl = document.getElementById('esp-score');
+    const readyEl = document.getElementById('esp-ready');
+    const startBtn = document.getElementById('esp-start');
+    const boxBtn = document.getElementById('esp-box');
+    const linesBtn = document.getElementById('esp-lines');
+    const labelsBtn = document.getElementById('esp-labels');
+
+    const ROUND_MS = 30000;
+    let raf = 0;
+    let running = false;
+    let W = 0, H = 0, dpr = 1;
+    let targets = [];
+    let score = 0, endAt = 0;
+    let showBox = true, showLines = true, showLabels = true;
+
+    function resize() {
+      const rect = stage.getBoundingClientRect();
+      W = Math.max(240, Math.round(rect.width));
+      H = Math.max(260, Math.round(rect.height));
+      dpr = Math.min(2, window.devicePixelRatio || 1);
+      canvas.width = Math.round(W * dpr);
+      canvas.height = Math.round(H * dpr);
+      canvas.style.width = W + 'px';
+      canvas.style.height = H + 'px';
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    function makeTarget() {
+      const bw = 54, bh = 92;
+      const marginX = bw / 2 + 14, marginTop = bh / 2 + 34, marginBot = bh / 2 + 26;
+      return {
+        x: marginX + Math.random() * Math.max(1, W - marginX * 2),
+        y: marginTop + Math.random() * Math.max(1, H - marginTop - marginBot),
+        vx: (Math.random() * 2 - 1) * 70,
+        vy: (Math.random() * 2 - 1) * 45,
+        bw, bh,
+        label: `TRAINING ${Math.floor(Math.random() * 3) + 1} • ${8 + Math.floor(Math.random() * 45)}m`,
+      };
+    }
+
+    function resetTargets() {
+      targets = [makeTarget(), makeTarget(), makeTarget()];
+    }
+
+    function stepTargets(dt) {
+      for (const tg of targets) {
+        tg.x += tg.vx * dt;
+        tg.y += tg.vy * dt;
+        const marginX = tg.bw / 2 + 10, marginTop = tg.bh / 2 + 30, marginBot = tg.bh / 2 + 24;
+        if (tg.x < marginX) { tg.x = marginX; tg.vx = Math.abs(tg.vx); }
+        if (tg.x > W - marginX) { tg.x = W - marginX; tg.vx = -Math.abs(tg.vx); }
+        if (tg.y < marginTop) { tg.y = marginTop; tg.vy = Math.abs(tg.vy); }
+        if (tg.y > H - marginBot) { tg.y = H - marginBot; tg.vy = -Math.abs(tg.vy); }
+      }
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, W, H);
+      ctx.save();
+      ctx.strokeStyle = 'rgba(72, 230, 155, 0.08)';
+      ctx.lineWidth = 1;
+      for (let x = 0; x <= W; x += 48) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
+      for (let y = 0; y <= H; y += 48) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+      ctx.restore();
+
+      ctx.save();
+      ctx.fillStyle = 'rgba(220, 230, 240, 0.55)';
+      ctx.font = '11px monospace';
+      ctx.fillText('SIMULATED TARGETS ONLY', 12, 18);
+      ctx.restore();
+
+      for (const tg of targets) {
+        const l = tg.x - tg.bw / 2, t = tg.y - tg.bh / 2, r = tg.x + tg.bw / 2, b = tg.y + tg.bh / 2;
+        ctx.save();
+        ctx.shadowColor = '#48e69b';
+        ctx.shadowBlur = 12;
+        ctx.strokeStyle = '#48e69b';
+        ctx.fillStyle = '#48e69b';
+        ctx.lineWidth = 2.5;
+        if (showBox) ctx.strokeRect(l, t, tg.bw, tg.bh);
+        if (showLines) { ctx.beginPath(); ctx.moveTo(W / 2, H - 6); ctx.lineTo(tg.x, b); ctx.stroke(); }
+        ctx.beginPath(); ctx.arc(tg.x, t - 8, 9, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+        if (showLabels) {
+          ctx.save();
+          ctx.fillStyle = '#ffffff';
+          ctx.font = '12px monospace';
+          ctx.fillText(tg.label, Math.max(4, tg.x - 44), b + 16);
+          ctx.restore();
+        }
+      }
+    }
+
+    function loop(ts) {
+      const dt = Math.min(0.05, (ts - (loop._last || ts)) / 1000);
+      loop._last = ts;
+      stepTargets(dt);
+      draw();
+      const left = Math.max(0, Math.ceil((endAt - ts) / 1000));
+      timeEl.textContent = String(left);
+      if (ts >= endAt) {
+        running = false;
+        timeEl.textContent = '0';
+        readyEl.textContent = `${t('aim_round_over')} — ${t('esp_score')}: ${score}`;
+        readyEl.style.display = '';
+        draw();
+        return;
+      }
+      raf = requestAnimationFrame(loop);
+    }
+
+    function start() {
+      running = true;
+      score = 0;
+      scoreEl.textContent = '0';
+      timeEl.textContent = String(ROUND_MS / 1000);
+      readyEl.style.display = 'none';
+      resetTargets();
+      endAt = performance.now() + ROUND_MS;
+      loop._last = 0;
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(loop);
+    }
+
+    function onPointer(ev) {
+      if (!running) return;
+      const rect = canvas.getBoundingClientRect();
+      const x = ev.clientX - rect.left;
+      const y = ev.clientY - rect.top;
+      for (let i = targets.length - 1; i >= 0; i--) {
+        const tg = targets[i];
+        if (Math.abs(x - tg.x) <= tg.bw / 2 + 6 && Math.abs(y - tg.y) <= tg.bh / 2 + 6) {
+          score += 10;
+          scoreEl.textContent = String(score);
+          targets[i] = makeTarget();
+          draw();
+          break;
+        }
+      }
+    }
+
+    function onResize() {
+      resize();
+      draw();
+    }
+
+    function bindToggle(btn, getter, setter) {
+      btn.addEventListener('click', () => {
+        setter(!getter());
+        btn.textContent = `${btn.dataset.label}: ${getter() ? 'ON' : 'OFF'}`;
+        draw();
+      });
+    }
+    boxBtn.dataset.label = t('esp_box');
+    linesBtn.dataset.label = t('esp_lines');
+    labelsBtn.dataset.label = t('esp_labels');
+    bindToggle(boxBtn, () => showBox, (v) => { showBox = v; });
+    bindToggle(linesBtn, () => showLines, (v) => { showLines = v; });
+    bindToggle(labelsBtn, () => showLabels, (v) => { showLabels = v; });
+
+    resize();
+    resetTargets();
+    draw();
+    startBtn.addEventListener('click', start);
+    canvas.addEventListener('pointerdown', onPointer);
+    window.addEventListener('resize', onResize);
+
+    aimCleanup = () => {
+      running = false;
+      cancelAnimationFrame(raf);
+      canvas.removeEventListener('pointerdown', onPointer);
+      window.removeEventListener('resize', onResize);
+    };
+  }
+
   // ---------- router ----------
   function route() {
     const hash = location.hash || '#/';
@@ -793,6 +1011,7 @@
     if (hash.startsWith('#/dashboard')) return viewDashboard();
     if (hash.startsWith('#/aim')) return viewAim();
     if (hash.startsWith('#/ff')) return viewFF();
+    if (hash.startsWith('#/esp')) return viewESP();
     if (hash.startsWith('#/admin')) return viewAdmin();
     return viewHome();
   }
